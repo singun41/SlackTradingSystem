@@ -1,0 +1,59 @@
+{
+  "indices": {
+    "DJI": {
+      "date": "2025-12-08",
+      "close": 47739.32,
+      "high": 48431.57,
+      "high_date": "2025-11-12",
+      "high_diff": -692.25,
+      "high_rate": -1.43,
+      "days_from_high": 26
+    },
+    "NASDAQ": {
+      "date": "2025-12-08",
+      "close": 23545.9,
+      "high": 24019.99,
+      "high_date": "2025-10-29",
+      "high_diff": -474.09,
+      "high_rate": -1.97,
+      "days_from_high": 40
+    },
+    "NASDAQ100": null,
+    "S&P500": {
+      "date": "2025-12-08",
+      "close": 6846.51,
+      "high": 6920.34,
+      "high_date": "2025-10-29",
+      "high_diff": -73.83,
+      "high_rate": -1.07,
+      "days_from_high": 40
+    },
+    "KOSPI": {
+      "date": "2025-12-09",
+      "close": 4124.05,
+      "high": 4226.75,
+      "high_date": "2025-11-04",
+      "high_diff": -102.7,
+      "high_rate": -2.43,
+      "days_from_high": 35
+    },
+    "KOSPI200": {
+      "date": "2025-12-09",
+      "close": 583.11,
+      "high": 599.47,
+      "high_date": "2025-11-04",
+      "high_diff": -16.36,
+      "high_rate": -2.73,
+      "days_from_high": 35
+    },
+    "KOSDAQ": {
+      "date": "2025-12-09",
+      "close": 926.6,
+      "high": 937.88,
+      "high_date": "2025-12-04",
+      "high_diff": -11.28,
+      "high_rate": -1.2,
+      "days_from_high": 5
+    }
+  }
+}

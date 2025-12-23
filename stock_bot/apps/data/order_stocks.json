@@ -1,0 +1,38 @@
+{
+  "account_name": "기본 계좌",
+  "stocks": [
+    {
+      "stock_name": "삼성전자",
+      "alias": "삼전",
+      "group": "KOSPI",
+      "order": false,
+      "market": "SOR",
+      "stock_code": "005930",
+      "order_quantity": 1,
+      "add_by_profit": false,
+      "order_days": []
+    },
+    {
+      "stock_name": "SK하이닉스",
+      "alias": "하닉",
+      "group": "KOSPI",
+      "order": false,
+      "market": "SOR",
+      "stock_code": "000660",
+      "order_quantity": 1,
+      "add_by_profit": false,
+      "order_days": []
+    },
+    {
+      "stock_name": "LG에너지솔루션",
+      "alias": "엔솔",
+      "group": "KOSPI",
+      "order": false,
+      "market": "SOR",
+      "stock_code": "373220",
+      "order_quantity": 1,
+      "add_by_profit": false,
+      "order_days": []
+    }
+  ]
+}

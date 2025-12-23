@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>매매일지 대시보드</title>
+  {% load static %}
+  {% load humanize %}
+  <link rel="stylesheet" href="{% static 'trading_journal/css/common.css' %}">
+  <link rel="stylesheet" href="{% static 'trading_journal/css/dashboard.css' %}">
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📈 매매일지 대시보드</h1>
+      <div class="header-controls">
+        <select class="account-select" onchange="changeAccount(this.value)">
+          {% for account in accounts %}
+          <option value="{{ account }}" {% if account == selected_account %}selected{% endif %}>{{ account }}</option>
+          {% endfor %}
+        </select>
+        <button class="theme-toggle" onclick="toggleTheme()">🌙 다크모드</button>
+      </div>
+    </div>
+    
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h2>종목별 보유 수량</h2>
+        <div id="quantity-chart"></div>
+      </div>
+      <div class="chart-card">
+        <h2>종목별 현재 투자금액</h2>
+        <div id="amount-chart"></div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <h2 style="font-size: 18px; margin-bottom: 15px;">📋 종목별 현황</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>종목명</th>
+            <th>종목코드</th>
+            <th>누적 매수량</th>
+            <th>누적 매도량</th>
+            <th>보유 수량</th>
+            <th>평균단가</th>
+            <th>총 매수금액</th>
+            <th>총 매도금액</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for stock in stocks_data %}
+          <tr class="clickable" data-stock-id="{{ stock.id }}" data-stock-name="{{ stock.name }}">
+            <td>{{ stock.name }}</td>
+            <td>{{ stock.code }}</td>
+            <td class="number">{{ stock.buy_quantity|floatformat:0 }}주</td>
+            <td class="number">{{ stock.sell_quantity|floatformat:0 }}주</td>
+            <td class="number">{{ stock.holding_quantity|floatformat:0 }}주</td>
+            <td class="number">₩ {{ stock.average_price|floatformat:0|intcomma }}</td>
+            <td class="number">₩ {{ stock.total_buy_amount|floatformat:0|intcomma }}</td>
+            <td class="number">₩ {{ stock.total_sell_amount|floatformat:0|intcomma }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" style="text-align: center; color: #999;">매수 데이터가 없습니다.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 매매 내역 테이블 -->
+    <div class="trade-card" id="trade-history-card">
+      <div class="trade-header">
+        <h2>📝 매매 내역 <span id="selected-stock-name">종목을 선택하세요</span></h2>
+        <!-- 페이지네이션 -->
+        <div class="pagination" id="pagination" style="display: none;">
+          <button class="page-btn" id="prev-btn" onclick="loadPage(currentPage - 1)" title="이전 페이지">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <span class="page-info" id="page-info">1 / 1</span>
+          <button class="page-btn" id="next-btn" onclick="loadPage(currentPage + 1)" title="다음 페이지">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <table id="trade-history-table">
+        <thead>
+          <tr>
+            <th>거래일</th>
+            <th>구분</th>
+            <th>수량</th>
+            <th>단가</th>
+            <th>금액</th>
+            <th>메모</th>
+          </tr>
+        </thead>
+        <tbody id="trade-history-body">
+          <tr>
+            <td colspan="6" class="no-selection">위 테이블에서 종목을 클릭하면 매매 내역이 표시됩니다.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // 계좌 변경 함수
+    function changeAccount(account) {
+      window.location.href = `?account=${encodeURIComponent(account)}`;
+    }
+
+    // HTML 엔티티 디코딩 함수
+    function decodeHtml(html) {
+      const txt = document.createElement('textarea');
+      txt.innerHTML = html;
+      return txt.value;
+    }
+
+    // Django에서 전달받은 데이터
+    const stocksData = [
+      {% for stock in stocks_data %}
+      {
+        name: decodeHtml("{{ stock.name }}"),
+        holdingQuantity: {{ stock.holding_quantity }},
+        averagePrice: {{ stock.average_price|floatformat:0 }},
+        currentInvestment: {{ stock.current_investment|floatformat:0 }}
+      }{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ];
+
+    // 종목별 보유 수량 차트 (Bar Chart)
+    const quantityOptions = {
+      series: [{
+        name: '보유수량',
+        data: stocksData.map(s => s.holdingQuantity)
+      }],
+      chart: {
+        type: 'bar',
+        height: 300,
+        toolbar: { show: false }
+      },
+      plotOptions: {
+        bar: {
+          borderRadius: 8,
+          horizontal: false,
+          columnWidth: '60%',
+        }
+      },
+      dataLabels: {
+        enabled: true,
+        formatter: function(val) {
+          return val + '주';
+        }
+      },
+      xaxis: {
+        categories: stocksData.map(s => s.name),
+      },
+      yaxis: {
+        title: { text: '수량 (주)' }
+      },
+      colors: ['#008FFB'],
+      tooltip: {
+        y: {
+          formatter: function(val) {
+            return val + '주';
+          }
+        }
+      }
+    };
+
+    // 종목별 현재 투자금액 차트 (Donut Chart)
+    const amountOptions = {
+      series: stocksData.map(s => s.currentInvestment),
+      chart: {
+        type: 'donut',
+        height: 300
+      },
+      labels: stocksData.map(s => s.name),
+      plotOptions: {
+        pie: {
+          donut: {
+            size: '60%',
+            labels: {
+              show: true,
+              value: {
+                show: true,
+                formatter: function(val) {
+                  return '₩ ' + Number(val).toLocaleString();
+                }
+              },
+              total: {
+                show: true,
+                label: '현재 투자금액',
+                formatter: function(w) {
+                  const total = w.globals.seriesTotals.reduce((a, b) => a + b, 0);
+                  return '₩ ' + total.toLocaleString();
+                }
+              }
+            }
+          }
+        }
+      },
+      dataLabels: {
+        enabled: true,
+        formatter: function(val, opts) {
+          return opts.w.config.labels[opts.seriesIndex] + ': ' + val.toFixed(1) + '%';
+        }
+      },
+      tooltip: {
+        y: {
+          formatter: function(val) {
+            return '₩ ' + val.toLocaleString();
+          }
+        }
+      },
+      colors: ['#008FFB', '#00E396', '#FEB019', '#FF4560', '#775DD0', '#546E7A']
+    };
+
+    // 페이징 관련 변수
+    let currentStockId = null;
+    let currentPage = 1;
+
+    // 매매 내역 로드 함수 (페이징 지원)
+    function loadTradeHistory(stockId, page = 1) {
+      currentStockId = stockId;
+      currentPage = page;
+      
+      fetch(`/api/trades/${stockId}/?page=${page}`)
+        .then(response => response.json())
+        .then(data => {
+          document.getElementById('selected-stock-name').textContent = 
+            `- ${decodeHtml(data.stock_name)} (${data.stock_code})`;
+          
+          const tbody = document.getElementById('trade-history-body');
+          const pagination = document.getElementById('pagination');
+          
+          if (data.trades.length === 0 && page === 1) {
+            tbody.innerHTML = '<tr><td colspan="6" class="no-selection">매매 내역이 없습니다.</td></tr>';
+            pagination.style.display = 'none';
+            return;
+          }
+          
+          tbody.innerHTML = data.trades.map(trade => `
+            <tr class="${trade.type === 'BUY' ? 'buy-row' : 'sell-row'}">
+              <td>${trade.date}</td>
+              <td>${trade.type_display}</td>
+              <td class="number">${trade.quantity.toLocaleString()}주</td>
+              <td class="number">₩ ${trade.price.toLocaleString()}</td>
+              <td class="number">₩ ${trade.amount.toLocaleString()}</td>
+              <td>${trade.memo || '-'}</td>
+            </tr>
+          `).join('');
+          
+          // 페이지네이션 업데이트
+          const pg = data.pagination;
+          if (pg.total_pages > 1) {
+            pagination.style.display = 'flex';
+            document.getElementById('page-info').textContent = `${pg.current_page} / ${pg.total_pages} (총 ${pg.total_count}건)`;
+            document.getElementById('prev-btn').disabled = !pg.has_prev;
+            document.getElementById('next-btn').disabled = !pg.has_next;
+          } else {
+            pagination.style.display = 'none';
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          document.getElementById('trade-history-body').innerHTML = 
+            '<tr><td colspan="6" class="no-selection">데이터를 불러오는 중 오류가 발생했습니다.</td></tr>';
+        });
+    }
+
+    // 페이지 이동 함수
+    function loadPage(page) {
+      if (currentStockId && page >= 1) {
+        loadTradeHistory(currentStockId, page);
+      }
+    }
+
+    // 종목 클릭 시 매매 내역 조회
+    document.querySelectorAll('.clickable').forEach(row => {
+      row.addEventListener('click', function() {
+        const stockId = this.dataset.stockId;
+        
+        // 선택 상태 표시
+        document.querySelectorAll('.clickable').forEach(r => r.classList.remove('selected'));
+        this.classList.add('selected');
+        
+        // 매매 내역 조회 (1페이지부터)
+        loadTradeHistory(stockId, 1);
+      });
+    });
+
+    // 다크모드 토글
+    let quantityChart, amountChart;
+
+    function getChartTheme() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      return {
+        mode: isDark ? 'dark' : 'light',
+        palette: 'palette1'
+      };
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const btn = document.querySelector('.theme-toggle');
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      
+      if (isDark) {
+        html.removeAttribute('data-theme');
+        btn.textContent = '🌙 다크모드';
+        localStorage.setItem('theme', 'light');
+      } else {
+        html.setAttribute('data-theme', 'dark');
+        btn.textContent = '☀️ 라이트모드';
+        localStorage.setItem('theme', 'dark');
+      }
+      
+      // 차트 테마 업데이트
+      updateChartTheme();
+    }
+
+    function updateChartTheme() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const theme = {
+        mode: isDark ? 'dark' : 'light',
+        palette: 'palette1'
+      };
+      
+      if (quantityChart) {
+        quantityChart.updateOptions({
+          chart: { background: 'transparent' },
+          theme: theme
+        });
+      }
+      if (amountChart) {
+        amountChart.updateOptions({
+          chart: { background: 'transparent' },
+          theme: theme
+        });
+      }
+    }
+
+    // 페이지 로드 시 저장된 테마 적용
+    (function() {
+      const savedTheme = localStorage.getItem('theme');
+      const btn = document.querySelector('.theme-toggle');
+      if (savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        btn.textContent = '☀️ 라이트모드';
+      }
+    })();
+
+    // 차트 렌더링 (기존 코드 수정)
+    if (stocksData.length > 0) {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      quantityOptions.chart.background = 'transparent';
+      quantityOptions.theme = { mode: isDark ? 'dark' : 'light' };
+      amountOptions.chart.background = 'transparent';
+      amountOptions.theme = { mode: isDark ? 'dark' : 'light' };
+      
+      quantityChart = new ApexCharts(document.querySelector("#quantity-chart"), quantityOptions);
+      amountChart = new ApexCharts(document.querySelector("#amount-chart"), amountOptions);
+      quantityChart.render();
+      amountChart.render();
+    } else {
+      document.querySelector("#quantity-chart").innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:50px;">데이터가 없습니다.</p>';
+      document.querySelector("#amount-chart").innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:50px;">데이터가 없습니다.</p>';
+    }
+  </script>
+</body>
+</html>

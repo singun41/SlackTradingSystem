@@ -1,0 +1,101 @@
+/* 모바일 전용 스타일 */
+body {
+  padding: 12px;
+  font-size: 14px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+h1 {
+  color: var(--text-color);
+  font-size: 18px;
+}
+
+.theme-toggle {
+  border-radius: 16px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.card {
+  margin-bottom: 12px;
+  padding: 16px;
+}
+
+.card h2 {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+table {
+  font-size: 13px;
+}
+
+th, td {
+  padding: 10px 6px;
+}
+
+th {
+  font-size: 12px;
+}
+
+.number {
+  font-size: 12px;
+}
+
+.clickable:active {
+  background: var(--selected-hover-bg) !important;
+}
+
+.no-selection {
+  padding: 30px 10px;
+  font-size: 13px;
+}
+
+.trade-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trade-header .trade-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trade-header h2 {
+  margin-bottom: 0;
+}
+
+.trade-header span {
+  color: var(--text-secondary);
+  font-weight: normal;
+  font-size: 12px;
+}
+
+.trade-header .pagination {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  gap: 6px;
+}
+
+.trade-header .page-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.trade-header .page-info {
+  font-size: 11px;
+  min-width: auto;
+  padding: 0 6px;
+}

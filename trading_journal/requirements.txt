@@ -1,0 +1,4 @@
+asgiref==3.11.0
+django==6.0
+mysqlclient==2.2.7
+sqlparse==0.5.4
